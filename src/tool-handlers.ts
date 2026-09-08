@@ -1272,7 +1272,7 @@ export class ZephyrToolHandlers {
     const {
       execution_id, test_cycle_key, test_case_key, project_key,
       status, comment, environment, execution_time, actual_end_date,
-      executed_by_id, assigned_to_id, bug_keys,
+      executed_by_id, assigned_to_id, steps, bug_keys,
     } = args;
 
     // Resolve which execution to update: explicit execution_id wins, otherwise cycle + test case.
@@ -1297,15 +1297,44 @@ export class ZephyrToolHandlers {
     if (executed_by_id !== undefined) payload.executedById = executed_by_id;
     if (assigned_to_id !== undefined) payload.assignedToId = assigned_to_id;
 
+    // Step-level results → { steps: [{ statusName, actualResult }] } for PUT /teststeps.
+    const hasSteps = Array.isArray(steps) && steps.length > 0;
+    const stepPayload = hasSteps
+      ? {
+          steps: steps!.map(s => {
+            const step: { statusName?: string; actualResult?: string } = {};
+            if (s.status !== undefined) step.statusName = s.status;
+            if (s.actual_result !== undefined) step.actualResult = s.actual_result;
+            return step;
+          }),
+        }
+      : null;
+
     const hasBugs = Array.isArray(bug_keys) && bug_keys.length > 0;
-    if (Object.keys(payload).length === 0 && !hasBugs) {
+    if (Object.keys(payload).length === 0 && !hasSteps && !hasBugs) {
       throw new McpError(
         ErrorCode.InvalidParams,
-        'Nothing to update — provide at least one of: status, comment, environment, execution_time, actual_end_date, executed_by_id, assigned_to_id, or bug_keys.'
+        'Nothing to update — provide at least one of: status, comment, environment, execution_time, actual_end_date, executed_by_id, assigned_to_id, steps, or bug_keys.'
       );
     }
 
     try {
+      // Apply step results first: this endpoint enforces an exact step-count match
+      // (422 otherwise) and may roll a status up to the execution, so any explicit
+      // overall `status` PUT below stays authoritative.
+      if (stepPayload) {
+        try {
+          await this.axiosInstance.put(`/testexecutions/${execKey}/teststeps`, stepPayload);
+        } catch (e) {
+          throw new McpError(
+            ErrorCode.InvalidRequest,
+            `Failed to update step results for ${execKey}: ${this.formatError(e)}\n` +
+            'Note: the steps array must cover ALL steps of the execution (a BDD scenario is a single step), ' +
+            'and executions containing test-data rows do not support step updates.'
+          );
+        }
+      }
+
       if (Object.keys(payload).length > 0) {
         await this.axiosInstance.put(`/testexecutions/${execKey}`, payload);
       }
@@ -1341,6 +1370,7 @@ export class ZephyrToolHandlers {
             executionKey: execKey,
             status: status ?? '(unchanged)',
             updatedFields: Object.keys(payload),
+            stepsUpdated: hasSteps ? steps!.length : 0,
             linkedBugs: linkedCount,
           }, null, 2)}${warningText}`,
         }],

@@ -468,7 +468,7 @@ export const toolSchemas = [
   },
   {
     name: 'update_test_execution',
-    description: 'Update a test case execution\'s status within a test cycle, and optionally attach bug(s) as Jira issue links. Identify the execution either by execution_id directly, or by test_cycle_key + test_case_key (the latest execution is used). Cloud only.',
+    description: 'Update a test case execution within a test cycle: its overall status, its per-step results (see "steps" — for a BDD script the whole scenario is one step), and/or attach bug(s) as Jira issue links (execution-level; Zephyr has no step-level issue links). Identify the execution either by execution_id directly, or by test_cycle_key + test_case_key (the latest execution is used). Cloud only.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -515,6 +515,23 @@ export const toolSchemas = [
         assigned_to_id: {
           type: 'string',
           description: 'Jira Account ID of the user the execution is assigned to (optional).',
+        },
+        steps: {
+          type: 'array',
+          description: 'Step-level results for the execution\'s test script, in order, via PUT /testexecutions/{key}/teststeps. The array must cover ALL steps of the execution — the API replaces the full step set, so a count mismatch returns 422. For a BDD test case the entire scenario is a SINGLE step, so pass exactly one entry (e.g. [{ "status": "Fail", "actual_result": "Form labels show raw keys instead of campaign template labels" }]) to fail the step. Setting the overall execution status still requires the separate "status" param. Not supported for executions that contain test-data rows (returns 422).',
+          items: {
+            type: 'object',
+            properties: {
+              status: {
+                type: 'string',
+                description: 'Step status name (e.g. "Pass", "Fail", "Blocked", "Not Executed"). Must match a status configured in your Zephyr project.',
+              },
+              actual_result: {
+                type: 'string',
+                description: 'Free-text actual result recorded against this step (optional).',
+              },
+            },
+          },
         },
         bug_keys: {
           type: 'array',

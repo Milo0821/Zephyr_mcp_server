@@ -119,6 +119,14 @@ export interface UpdateTestExecutionArgs {
   actual_end_date?: string;
   executed_by_id?: string;
   assigned_to_id?: string;
+  /**
+   * Step-level results, in order, for the execution's test script. Maps to
+   * PUT /testexecutions/{key}/teststeps ({ steps: [{ statusName, actualResult }] }).
+   * The array must cover ALL steps of the execution (the API replaces the full set —
+   * a mismatched count returns 422). For a BDD script the whole scenario is a single
+   * step, so pass exactly one entry.
+   */
+  steps?: Array<{ status?: string; actual_result?: string }>;
   /** Jira issue keys to link to the execution as bugs (e.g. ["PROJ-789"]). Resolved to numeric IDs via the Jira REST API. */
   bug_keys?: string[];
 }

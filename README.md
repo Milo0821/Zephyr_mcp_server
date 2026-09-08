@@ -8,7 +8,7 @@ Model Context Protocol server for Zephyr Scale test management, supporting both 
 - ✅ **Official API-Compliant Schemas**: Tools and data structures match the official Zephyr Scale REST API, ensuring compatibility and reliability.
 - ✅ **Unified Test Case Creation**: A single `create_test_case` tool handles all script types (BDD, Step-by-Step, Plain Text) for a simplified workflow.
 - ✅ **Full Test Lifecycle Management**: Comprehensive tools to create, read, delete test cases, and manage test runs, executions, and folders.
-- ✅ **Execution Reporting & Jira Integration** *(Cloud)*: Report execution results (Pass/Fail/Blocked), attach bugs as Jira issue links, and discover the Zephyr test cycle linked to any Jira story or epic — bridging a Jira ticket straight to its executions.
+- ✅ **Execution Reporting & Jira Integration** *(Cloud)*: Report execution results (Pass/Fail/Blocked) at both the overall and per-step level, attach bugs as Jira issue links, and discover the Zephyr test cycle linked to any Jira story or epic — bridging a Jira ticket straight to its executions.
 - ✅ **Live Templating System**: Use real test cases from your Zephyr instance as templates (`zephyr://testcase/KEY`) to ensure consistency and correct project-specific fields.
 - ✅ **Unified Resource System**: Access live Zephyr data, local files (`file://`), and built-in examples through a consistent URI-based system.
 
@@ -116,7 +116,7 @@ The server provides access to various resources through URI schemes:
 ### Test Execution & Search
 - `get_test_execution`: Get detailed individual test execution results.
 - `list_executions_by_cycle`: List all test executions for a specific test cycle with status, executor, and date. *(Cloud only)*
-- `update_test_execution`: Update a test case execution's status within a cycle (Pass/Fail/etc.), add a comment, and attach bug(s) as Jira issue links. Identify the execution by `execution_id`, or by `test_cycle_key` + `test_case_key`. *(Cloud only)*
+- `update_test_execution`: Update a test case execution's overall status within a cycle (Pass/Fail/etc.), set per-step results via the `steps` array, add a comment, and attach bug(s) as Jira issue links. Identify the execution by `execution_id`, or by `test_cycle_key` + `test_case_key`. The `steps` array must cover **all** steps of the execution (a BDD scenario is a single step, so pass one entry); executions with test-data rows don't support step updates. *(Cloud only)*
 - `search_test_cases_by_folder`: Search for test cases in a specific folder. Automatically paginates through all results.
 - `search_test_runs`: Search for test runs by project key and/or folder path.
 - `get_test_cycles_for_issue`: Get the Zephyr test cycles linked to a Jira issue (story/epic). Resolves each cycle ID to its key (e.g. `PROJ-R123`) and name so you can feed it straight into `list_executions_by_cycle` / `update_test_execution`. *(Cloud only)*
@@ -183,6 +183,23 @@ Or target an execution directly by key:
 }
 ```
 **Note**: `update_test_execution` is Cloud only. `bug_keys` requires `JIRA_USERNAME` and `JIRA_API_TOKEN`; link failures are reported as warnings while the status update still succeeds.
+
+### Fail a Step and the Overall Execution (BDD)
+For a BDD test case the entire scenario is a **single step**, so `steps` takes one entry. Set the step result and the overall status together, and attach the bug:
+```json
+{
+  "execution_id": "PROJ-E123",
+  "status": "Fail",
+  "steps": [
+    {
+      "status": "Fail",
+      "actual_result": "Form labels show raw stored keys instead of the campaign template labels."
+    }
+  ],
+  "bug_keys": ["PROJ-789"]
+}
+```
+**Note**: The `steps` array must cover **all** steps of the execution — the API replaces the full step set, so a count mismatch returns a 422. For a STEP_BY_STEP test case, pass one entry per step, in order. Bugs attach at the **execution** level (Zephyr has no step-level issue links).
 
 ### Find the Test Cycle Linked to a Jira Ticket
 ```json
