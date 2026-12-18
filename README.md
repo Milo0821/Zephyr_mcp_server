@@ -216,13 +216,24 @@ Returns the linked cycles with resolved keys, e.g. `[{ "id": "110702963", "key":
 | Variable | Required | Description |
 |---|---|---|
 | `ZEPHYR_BASE_URL` | ✅ | Your Jira Cloud URL, e.g. `https://your-company.atlassian.net` |
-| `ZEPHYR_API_KEY` | ✅ | Zephyr Scale API key (JWT). Generate in Jira: profile picture (bottom left) → **Zephyr API keys** |
+| `ZEPHYR_API_KEY` | ✅ | Zephyr Scale API access token (JWT). See [Generating a Zephyr API Access Token](#generating-a-zephyr-api-access-token) |
 | `JIRA_USERNAME` | ⚠️ Optional* | Your Jira account email address |
 | `JIRA_API_TOKEN` | ⚠️ Optional* | Jira API token. Generate at [id.atlassian.com/manage-profile/security/api-tokens](https://id.atlassian.com/manage-profile/security/api-tokens) |
 | `ZEPHYR_API_BASE_URL` | Optional | Override the Zephyr API base URL (e.g. for EU: `https://eu.api.zephyrscale.smartbear.com/v2`). Defaults to US endpoint. |
 | `JIRA_TYPE` | Optional | Force `"cloud"` or `"datacenter"` — overrides auto-detection |
 
 > **\* `JIRA_USERNAME` + `JIRA_API_TOKEN`**: Required only for the `issue_links` feature on Cloud. The Zephyr API key cannot authenticate against the Jira REST API, so a separate Jira credential is needed to resolve issue keys to numeric IDs. Without these, `issue_links` will fail with a 401 warning — the test case is still created successfully.
+
+### Generating a Zephyr API Access Token
+
+`ZEPHYR_API_KEY` on Jira Cloud is a Zephyr API access token (not a Jira API token). Each user needs their own token for their Jira instance. Steps follow the [SmartBear docs](https://support.smartbear.com/zephyr/docs/cloud/rest-api/api-access-tokens-management/):
+
+1. In Jira, click **Settings** (gear icon) and select **General Settings**.
+2. Under the **Apps** section, select **Zephyr API Access Tokens**.
+3. Click **Create access token**.
+4. In the pop-up, click the copy button to copy the token, then set it as `ZEPHYR_API_KEY`.
+
+**Revoking a token:** click your Jira profile icon and select **Zephyr API Access Tokens** to see your tokens. Select **Revoke**, then confirm with **Revoke**. A revoked token can no longer make API calls.
 
 ### Jira Data Center Configuration
 
